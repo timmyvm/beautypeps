@@ -9,6 +9,7 @@
 import { createClient } from "@libsql/client";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
+import { databaseAuthToken, databaseUrl, isFileDatabase } from "../lib/db/config";
 import * as schema from "../lib/db/schema";
 import { aplCategories, aplProducts, DEMO_PRODUCT_SLUGS } from "../lib/seed-data/apl-catalogue";
 
@@ -16,10 +17,9 @@ const { categories, products } = schema;
 const updateContent = process.argv.includes("--update-content");
 
 async function main() {
-  const url = process.env.DATABASE_URL ?? "file:local.db";
-  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+  const client = createClient({ url: databaseUrl, authToken: databaseAuthToken });
   const db = drizzle(client, { schema });
-  console.log(`APL catalogue → ${url.startsWith("file:") ? url : "remote database"}`);
+  console.log(`APL catalogue → ${isFileDatabase ? databaseUrl : "remote database"}`);
 
   // 1. Categories
   const categoryId = new Map<string, string>();

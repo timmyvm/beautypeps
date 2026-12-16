@@ -1,18 +1,17 @@
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
+import { databaseAuthToken, databaseUrl, isFileDatabase } from "./config";
 import * as schema from "./schema";
 
 /*
  * Local dev: a SQLite file (DATABASE_URL=file:local.db).
- * Production: Turso / libSQL (DATABASE_URL=libsql://..., DATABASE_AUTH_TOKEN=...).
+ * Production: Turso / libSQL (see ./config for the env var names).
  */
 const globalForDb = globalThis as unknown as { libsqlClient?: Client };
 
-const url = process.env.DATABASE_URL ?? "file:local.db";
-
 function makeClient() {
-  const c = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
-  if (url.startsWith("file:")) {
+  const c = createClient({ url: databaseUrl, authToken: databaseAuthToken });
+  if (isFileDatabase) {
     // Local SQLite: WAL lets readers and a writer coexist; busy_timeout waits instead of throwing SQLITE_BUSY.
     void c.execute("PRAGMA journal_mode = WAL").catch(() => {});
     void c.execute("PRAGMA busy_timeout = 5000").catch(() => {});

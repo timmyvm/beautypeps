@@ -1,4 +1,5 @@
 import { defineConfig } from "drizzle-kit";
+import { databaseAuthToken, databaseUrl } from "./lib/db/config";
 
 // The "turso" dialect uses @libsql/client, which handles both local files (file:local.db) and remote Turso URLs.
 export default defineConfig({
@@ -6,7 +7,7 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "turso",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "file:local.db",
-    authToken: process.env.DATABASE_AUTH_TOKEN,
+    url: databaseUrl,
+    authToken: databaseAuthToken,
   },
 });
