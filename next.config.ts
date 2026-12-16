@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
+// Canonicals, the sitemap, share images and email links are built from NEXT_PUBLIC_SITE_URL. On Vercel, fall back to
+// the project's production domain so a deploy never points them at localhost.
+const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (vercelDomain ? `https://${vercelDomain}` : undefined);
+
 const nextConfig: NextConfig = {
+  ...(siteUrl && { env: { NEXT_PUBLIC_SITE_URL: siteUrl } }),
   // Lets several dev servers run side by side (NEXT_DIST_DIR=.next-a next dev -p 3001)
   distDir: process.env.NEXT_DIST_DIR || ".next",
   devIndicators: false,

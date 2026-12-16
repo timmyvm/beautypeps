@@ -80,6 +80,7 @@ Discount codes in the seed: `WELCOME10`, `PEPS20` (20% off orders over $150), `G
 | --- | --- |
 | `npm run dev` | Dev server |
 | `npm run build` / `npm start` | Production build / server |
+| `npm run vercel-build` | What Vercel runs: get the database ready (migrate, first-deploy seed), then build. See Deploying |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run db:generate` | Create a new SQL migration after editing `lib/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations |
@@ -98,10 +99,34 @@ See [`.env.example`](.env.example).
 
 ## Deploying (Vercel + Turso)
 
-1. Create a Turso database: `turso db create beautypeps`, then get its URL and a token.
-2. Locally, with `DATABASE_URL` and `DATABASE_AUTH_TOKEN` pointing at Turso, run `npm run db:setup`.
-3. Import the repo into Vercel and set `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` (plus optional Resend and Blob vars).
-4. Deploy.
+Vercel throws its disk away after every build and request, so production needs a hosted database:
+[Turso](https://turso.tech), hosted libSQL (the same SQLite the app uses locally).
+
+1. **Database.** In the Vercel project, open **Storage → Create Database → Turso** and connect it to the project
+   (Production and Preview). That sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for you. Or create one with the
+   Turso CLI (`turso db create beautypeps`, `turso db show --url beautypeps`, `turso db tokens create beautypeps`)
+   and set the URL and token as `DATABASE_URL` and `DATABASE_AUTH_TOKEN`.
+2. **Environment variables** (Settings → Environment Variables, Production and Preview):
+   - `AUTH_SECRET`: generate with `openssl rand -base64 32`.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: your admin login, created on the first deploy. The password needs 10+
+     characters and can't be the example from Quick start.
+   - Optional: `NEXT_PUBLIC_SITE_URL` once you add a custom domain (until then it defaults to the project's
+     production domain), `RESEND_API_KEY` + `EMAIL_FROM`, `BLOB_READ_WRITE_TOKEN` (add a Blob store), `APL_*`, `CRON_SECRET`.
+3. **Deploy**: push to `main`, or press Redeploy in Vercel.
+
+**What the build does.** `vercel.json` runs `npm run vercel-build`, which runs `scripts/vercel-prepare.ts`
+before `next build`. The pages prerender from the database during the build (with Cache Components, every product,
+peptide and article route must prerender at least one page), so this step makes sure the database is ready:
+
+- It stops early, naming the variable to set, when there's no hosted database or no `AUTH_SECRET`.
+- It applies pending migrations on production deploys. Preview deploys never change the live schema; they only set
+  up a brand-new database. A branch with a new migration says so in its preview build log.
+- On the first deploy, when the database is empty, it seeds the catalogue, Peptide Library, Journal, the sample
+  discount codes (review them in **Admin → Discounts**) and your admin account. It adds no demo customers or orders.
+  It never seeds a database that holds any store data.
+
+If Preview uses the same database as Production, preview deploys read live data, which is usually what you want for
+a shop. To try `npm run vercel-build` locally, run it as is; it prepares `DATABASE_URL` (`local.db` by default).
 
 ## Project layout
 
