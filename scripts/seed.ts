@@ -10,6 +10,7 @@ import { createClient } from "@libsql/client";
 import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
+import { databaseAuthToken, databaseUrl, isFileDatabase } from "../lib/db/config";
 import * as schema from "../lib/db/schema";
 import { aplCategories, aplProducts } from "../lib/seed-data/apl-catalogue";
 import { seedArticles } from "../lib/seed-data/articles";
@@ -45,14 +46,13 @@ async function insertChunked<T>(label: string, rows: T[], insert: (chunk: T[]) =
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL ?? "file:local.db";
-  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+  const client = createClient({ url: databaseUrl, authToken: databaseAuthToken });
   const db = drizzle(client, { schema });
 
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@beautypeps.com.au").toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe-Peps-2026!";
 
-  console.log(`Seeding ${url.startsWith("file:") ? url : "remote database"}${withDemo ? " (with demo data)" : ""}…`);
+  console.log(`Seeding ${isFileDatabase ? databaseUrl : "remote database"}${withDemo ? " (with demo data)" : ""}…`);
 
   // 1. Wipe (FK-safe order). Settings are left untouched.
   for (const table of [
@@ -162,7 +162,7 @@ async function main() {
   }
 
   console.log("\n✓ Seed complete\n");
-  console.log("  Admin login     ", adminEmail, "/", adminPassword);
+  console.log("  Admin login     ", adminEmail, "/", process.env.ADMIN_PASSWORD ? "(your ADMIN_PASSWORD)" : adminPassword);
   if (withDemo) console.log("  Demo customer   ", DEMO_CUSTOMER.email, "/", DEMO_CUSTOMER.password);
   console.log("  Discount codes  ", DEMO_DISCOUNT_CODES.map((d) => d.code).join(", "));
   client.close();

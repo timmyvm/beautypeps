@@ -7,6 +7,7 @@ import { Toaster } from "@/components/admin/ops/toast";
 import { AdminPageHeader, Panel, SheetGrid } from "@/components/admin/ui";
 import { Input, Textarea } from "@/components/ui/form";
 import { saveSettingsAction } from "@/lib/actions/admin/settings";
+import { isFileDatabase } from "@/lib/db/config";
 import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -52,12 +53,11 @@ function EnvRow({ label, ok, detail }: { label: string; ok: boolean; detail: str
 
 export default async function AdminSettingsPage() {
   const s = await getSettings();
-  const dbUrl = process.env.DATABASE_URL ?? "file:local.db";
   const env = {
     authSecret: !!process.env.AUTH_SECRET,
     resend: !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
     blob: !!process.env.BLOB_READ_WRITE_TOKEN,
-    remoteDb: !dbUrl.startsWith("file:"),
+    remoteDb: !isFileDatabase,
     siteUrl: !!process.env.NEXT_PUBLIC_SITE_URL,
   };
 
